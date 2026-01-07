@@ -1,0 +1,58 @@
+@startuml
+skinparam backgroundColor #FDF6E3
+skinparam shadowing false
+skinparam classFontStyle bold
+skinparam classAttributeIconSize 0
+skinparam arrowColor #333333
+skinparam stereotypeCBackgroundColor #FFFFDD
+
+
+
+' 单例类
+class Game <<singleton>>
+class Window <<singleton>>
+class ParticleSystem <<singleton>>
+class IndividualManager <<singleton>>
+class Chinese_Font <<singleton>>
+class SoundManager <<singleton>>
+
+
+abstract class Individual
+class Player{
+<<friend : IndividualManager>>
+}
+class Weapon
+class Enemy{
+<<friend : IndividualManager>>
+}
+class Boss
+class Bubble
+
+' 继承关系
+Individual <|-- Player
+Individual <|-- Enemy
+Enemy <|-- Boss
+
+' 关联--> 双向关联-- 聚合o-- 组合*-- 关系
+Player "1" *-- "1" Weapon : <holds>
+Player "1" -- "0.*" Enemy
+Player "1" -- "1" Boss
+Enemy "0.*" --* "1" IndividualManager : <owns>
+Player "1" --* "1" IndividualManager : <owns>
+Boss "1" --* "1" IndividualManager : <owns>
+SoundManager "1" -- "1"IndividualManager
+
+Game "1" *-- "1" Window : <owns>
+Game "1" *-- "1" IndividualManager : <owns>
+Game "1" *-- "1" SoundManager : <owns>
+
+Window "1" *-- "1" ParticleSystem : <owns>
+Window "1" -- "1" SoundManager
+Window "1" *-- "1" Chinese_Font : <owns>
+Window "1" -- "1"IndividualManager
+
+Enemy "1" *-- "1" Bubble
+Boss "1" *-- "1.2" Bubble
+
+
+@enduml
