@@ -1,40 +1,216 @@
-----------项目整体介绍----------
+# 👻 GhostBane — 鬼灭之刃风格 2D 动作游戏
 
-----项目结构----
-  --代码文件--
-    Game.h/cpp
-        Game<Singleton>
-    Window.h/cpp
-        Window<Singleton> 
-        ParticleSystem<Singleton> 
-    Individual.h/cpp
-        Individual(抽象基类)
-        player(继承Individual)
-        weapon 
-        enemy(继承Individual)
-        boss(继承enemy)
-        IndividualManager<Singleton>
-    Resource.h/cpp
-        Chinese_Font<Singleton> 
-        SoundManager<Singleton>
-    Bubble.h/cpp
-        Bubble
+> **斩鬼于刃下，灭魍魉于须臾之间。**
 
-  --其余文件--
-    UML.png
-    UML.puml
-    CMakeList.txt
-    Readme.md
-    include
-        raylib.h
-    src
-        libraylib.a
-    sounds
-        全部音频文件
+GhostBane 是一款基于 **Raylib** 图形库、使用 **C++20** 开发的 2D 俯视角动作游戏。灵感来源于《鬼灭之刃》，玩家扮演一名鬼杀队剑士，在有限区域内迎战源源不断的恶鬼（魑魅魍魉），通过升级习得技能，最终挑战四位强大的「上弦之鬼」Boss。
 
+![UML](UML.png)
 
+---
 
-----UML----
-1.UML类关系图：见UML.png或UML.puml
-![UML.png](UML.png)
-2.各类UML图
+## 🎮 游戏截图
+
+| 主菜单 | 战斗画面 | Boss 战 |
+|:---:|:---:|:---:|
+| 渐变背景 + 选项菜单 | 粒子特效 + 血条 UI | 独特 Boss 技能机制 |
+
+> *（建议添加实际运行截图）*
+
+---
+
+## ✨ 核心特性
+
+- **四种敌人** — 魑（近战刺客）、魅（远程法术）、魍（近战坦克）、魉（远程射手）
+- **四大 Boss** — 上弦之叁/贰/壹、鬼王，各有独特技能（瞬移、爆炸、追踪法球）
+- **等级系统** — 1–10 级，每级提升属性、扩大武器、缩短技能冷却
+- **四种技能** — 呼吸法（被动回血）、斑纹（Z 键增伤）、雷闪（X 键闪现）、赫刀（C 键旋转巨剑）
+- **武器进化** — 刀 → 大刀 → 日轮刀 → 鬼灭之刃，随等级自动变化
+- **粒子特效** — 受伤、死亡、爆炸、技能释放等全流程视觉反馈
+- **完整音效** — 攻击、技能、Boss 技能、胜负判定等 12 种音效
+- **中文界面** — 全中文渲染，中文字体加载
+
+---
+
+## 🕹️ 操作说明
+
+| 按键 | 功能 |
+|:---:|:---:|
+| ↑ ↓ ← → | 移动 |
+| Z | 技能 2 — 一之型·斑纹（提升攻击力，持续 5 秒，冷却 10 秒） |
+| X | 技能 3 — 二之型·雷闪（向移动方向瞬移 200px，冷却 10 秒） |
+| C | 技能 4 — 三之型·赫刀（武器旋转一周造成 5 倍伤害，冷却随等级降低） |
+
+> **技能 1（呼吸法）** 为被动技能，Lv.3 解锁——击杀敌人自动恢复 5 点生命值。
+
+---
+
+## 🏗️ 项目架构
+
+### 设计模式
+
+项目深度使用 **单例模式（Singleton）** 与**继承多态（Template Method）**：
+
+```
+Game (Singleton)
+ ├── Window (Singleton)          ← 渲染 + 状态机 (Menu/Game/Pause/Lose/Success/Rule)
+ │    └── ParticleSystem (Singleton)  ← 粒子特效系统
+ ├── IndividualManager (Singleton)    ← 实体管理 + 碰撞检测
+ │    ├── player : Individual     ← 玩家（移动/升级/技能）
+ │    │    └── weapon             ← 围绕玩家旋转的武器
+ │    ├── enemy : Individual      ← 敌人基类（4 种子类通过enum区分）
+ │    │    └── boss : enemy       ← Boss（传送/爆炸/追踪法球）
+ │    └── bubble                  ← 远程攻击子弹
+ └── Resource
+      ├── Chinese_Font (Singleton)    ← 中文字体加载
+      └── SoundManager (Singleton)    ← 音效管理
+```
+
+### 游戏状态机
+
+```
+startMenu → gaming ↔ pause
+              ↓
+         lose / success → startMenu (重新开始)
+              ↓
+            rule（帮助页面）
+```
+
+### 核心技术点
+
+| 模块 | 实现 |
+|:---|:---|
+| 碰撞检测 | 圆形边界 (OBB 简化)，`std::hypot` 欧几里得距离 |
+| 敌人 AI | 追踪-攻击-后退三段式行为模式 |
+| 粒子系统 | 结构体数组，重力模拟 + 生命周期衰减，上限 1000 粒子 |
+| 随机数 | C++11 `<random>` (`std::mt19937`) |
+| 计时系统 | Raylib `GetTime()` — 技能冷却 / 敌人生成 / Boss 技能 |
+| 字体加载 | `LoadFontEx` 预加载中文字符集 |
+
+---
+
+## 🛠️ 构建方法
+
+### 环境要求
+
+- **CMake** ≥ 4.0
+- **C++20** 编译器（Windows 推荐 MinGW GCC）
+- **Raylib**（已包含在项目中：`include/raylib.h` + `lib/libraylib.a`）
+
+### 构建步骤
+
+```bash
+# 克隆仓库
+git clone https://github.com/Catmasker/GhostBane.git
+cd GhostBane
+
+# 使用 CMake 构建
+cmake -B build -G "MinGW Makefiles"
+cmake --build build
+
+# 运行
+./build/GhostBane.exe
+```
+
+> 项目默认使用 MinGW + Windows 平台。若需其他平台，请重新编译 Raylib 并更新 `include/` 和 `lib/`。
+
+### 依赖链接
+
+`CMakeLists.txt` 中链接的库：
+- `raylib` — 图形 / 音频 / 输入
+- `opengl32`, `gdi32`, `winmm` — Windows 系统库
+
+---
+
+## 📂 项目文件结构
+
+```
+GhostBane/
+├── main.cpp              # 入口：游戏实例化 + 全局随机函数
+├── Game.h/cpp            # 游戏主控制类（Singleton）
+├── Window.h/cpp          # 窗口渲染 + 游戏状态机 + 粒子系统
+├── Individual.h/cpp      # 实体体系：player / enemy / boss / weapon
+├── Resource.h/cpp        # 资源管理：字体 + 音效
+├── Bubble.h/cpp          # 子弹类（敌人远程攻击）
+├── CMakeLists.txt        # CMake 构建脚本
+├── include/raylib.h      # Raylib 头文件
+├── lib/libraylib.a       # Raylib 静态库
+├── sounds/               # 12 个音效文件（.wav / .mp3）
+├── UML.png / UML.puml    # UML 类关系图
+├── 技术文档.md            # 详细技术文档（中文）
+└── README.md             # 本文件
+```
+
+---
+
+## 🧪 游戏机制详解
+
+### 等级与属性成长
+
+| 等级 | 经验上限 | 速度 | 攻击力 | 生命上限 | 武器名称 | 武器长度 |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 1 | 5 | 2.00 | 10 | 100 | 刀 | 1 字符 |
+| 3 | 25 | 2.50 | 20 | 120 | 刀 | 1 字符 |
+| 4 | 35 | 2.75 | 25 | 130 | 大刀 | 2 字符 |
+| 6 | 55 | 3.25 | 35 | 150 | 日轮刀 | 3 字符 |
+| 8 | 75 | 3.75 | 45 | 170 | 鬼灭之刃 | 4 字符 |
+| 10 | 95 | 4.25 | 55 | 190 | 鬼灭之刃 | 4 字符 |
+
+### 敌人数据
+
+| 类型 | 生命 | 攻击力 | 速度 | 经验 | 特性 |
+|:---|:---:|:---:|:---:|:---:|:---|
+| 魑 (Chi) | 50 | 5 | 1.0 | 1 | 近战刺客，攻击范围 20 |
+| 魅 (Mei) | 30 | 10 | 1.5 | 2 | 远程法术，攻击范围 200 |
+| 魍 (Wang) | 100 | 15 | 0.5 | 2 | 近战坦克，攻击范围 20 |
+| 魉 (Liang) | 20 | 10 | 2.0 | 2 | 远程射手，攻击范围 400 |
+
+### Boss 数据
+
+| Boss | 等级触发 | 生命 | 攻击力 | 专属技能 |
+|:---|:---:|:---:|:---:|:---|
+| 上弦之叁 | Lv.3 | 600 | 30 | 近战攻击 |
+| 上弦之贰 | Lv.5 | 2000 | 0 | **瞬移**（被击中时 4 秒冷却传送）|
+| 上弦之壹 | Lv.8 | 5000 | 40 | **爆炸**（3 秒预警，范围 200，伤害 60）|
+| 鬼王 | Lv.10 | 6000 | 30 | 瞬移 + **爆炸**（范围 300）+ **追踪法球** |
+
+### 敌人刷新频率
+
+- Lv.1–3：每 5–3 秒（随等级递减）
+- Lv.4–6：每 2 秒
+- Lv.7–10：每 1 秒
+
+---
+
+## 📋 已知不足 & 改进方向
+
+详见 [`技术文档.md`](./技术文档.md) 第三部分，简要摘录如下：
+
+| 类别 | 问题 | 改进建议 |
+|:---|:---|:---|
+| 架构 | 单例模式过度使用 | 依赖注入 / IoC 容器 |
+| 代码 | 原始指针 `new/delete` | 替换为 `std::unique_ptr` |
+| 功能 | 无存档系统 | 实现 JSON 存档 / 读档 |
+| 功能 | 无双配置 | 提取游戏参数到 YAML / JSON |
+| 性能 | 碰撞检测 O(n²) | 空间哈希 / 四叉树 |
+| AI | 敌人行为单一 | 状态机 AI / 群体行为 |
+| 跨平台 | 字体路径硬编码 `C:\Windows\Fonts` | 内置字体资源 |
+| 测试 | 无单元测试 | 引入 Google Test |
+
+---
+
+## 📜 许可
+
+本项目为个人学习 & 练习项目，仅供参考与交流。
+
+---
+
+## 🤝 致谢
+
+- [Raylib](https://www.raylib.com/) — 简单好用的多媒体库
+- 鬼灭之刃 — 游戏灵感来源
+
+---
+
+<p align="center">
+  <b>「 鬼杀队 · 斩 」</b>
+</p>
